@@ -1,0 +1,25 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buka zip kalau ada
+        run: |
+          ZIP=$(ls -t *.zip 2>/dev/null | head -1)
+          if [ -n "$ZIP" ]; then unzip -oq "$ZIP" -d proyek; echo "P=proyek" >> $GITHUB_ENV; else echo "P=." >> $GITHUB_ENV; fi
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle -p "$P" assembleDebug
+      - run: cp "$P"/app/build/outputs/apk/debug/*.apk GLUPZ-KEYGEAR.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: GLUPZ-KEYGEAR, path: GLUPZ-KEYGEAR.apk }
+      - name: Taruh APK di Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" GLUPZ-KEYGEAR.apk --title "GLUPZ KEYGEAR ${{ github.run_number }}" --notes "APK GLUPZ KEYGEAR"
